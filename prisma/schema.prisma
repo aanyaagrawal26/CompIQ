@@ -1,0 +1,145 @@
+// CompIQ — Compensation Intelligence Platform schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  MODERATOR
+  ADMIN
+}
+
+enum RoleFamily {
+  ENGINEERING
+  DATA
+  PRODUCT
+  DESIGN
+  MARKETING
+  SALES
+  OPERATIONS
+}
+
+model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  name        String?
+  role        UserRole @default(USER)
+  createdAt   DateTime @default(now())
+  comparisons Comparison[]
+  savedSearches SavedSearch[]
+}
+
+model Company {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  name         String
+  rawNames     String[]
+  industry     String?
+  hqLocation   String?
+  description  String?
+  founded      Int?
+  employees    Int?
+  logoColor    String?
+  levels       Level[]
+  salaries     SalaryEntry[]
+  createdAt    DateTime      @default(now())
+
+  @@index([slug])
+}
+
+model Role {
+  id       String        @id @default(cuid())
+  slug     String        @unique
+  name     String
+  family   RoleFamily
+  salaries SalaryEntry[]
+}
+
+model Level {
+  id           String        @id @default(cuid())
+  companyId    String
+  company      Company       @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  name         String
+  rank         Int           // Canonical industry rank (1-10) for cross-company mapping
+  yoeMin       Int?
+  yoeMax       Int?
+  salaries     SalaryEntry[]
+  fromMappings LevelMapping[] @relation("FromLevel")
+  toMappings   LevelMapping[] @relation("ToLevel")
+
+  @@unique([companyId, name])
+  @@index([rank])
+}
+
+model LevelMapping {
+  id          String @id @default(cuid())
+  fromLevelId String
+  toLevelId   String
+  confidence  Float  @default(0.85)
+  fromLevel   Level  @relation("FromLevel", fields: [fromLevelId], references: [id], onDelete: Cascade)
+  toLevel     Level  @relation("ToLevel", fields: [toLevelId], references: [id], onDelete: Cascade)
+
+  @@unique([fromLevelId, toLevelId])
+}
+
+model Location {
+  id         String        @id @default(cuid())
+  slug       String        @unique
+  city       String
+  region     String?
+  country    String
+  countryCode String
+  costIndex  Float         @default(1.0)
+  salaries   SalaryEntry[]
+
+  @@index([country])
+}
+
+model SalaryEntry {
+  id             String   @id @default(cuid())
+  companyId      String
+  company        Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  roleId         String
+  role           Role     @relation(fields: [roleId], references: [id])
+  levelId        String
+  level          Level    @relation(fields: [levelId], references: [id])
+  locationId     String
+  location       Location @relation(fields: [locationId], references: [id])
+  yoe            Int
+  yearsAtCompany Int      @default(0)
+  currency       String   @default("USD")
+  baseSalary     Int
+  bonus          Int      @default(0)
+  equity         Int      @default(0)
+  signOn         Int      @default(0)
+  totalComp      Int
+  submittedAt    DateTime @default(now())
+  verifiedAt     DateTime?
+
+  @@index([companyId, levelId])
+  @@index([locationId])
+  @@index([totalComp])
+}
+
+model Comparison {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  payload   Json
+  createdAt DateTime @default(now())
+}
+
+model SavedSearch {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  name      String
+  filters   Json
+  createdAt DateTime @default(now())
+}

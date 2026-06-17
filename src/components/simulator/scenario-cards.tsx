@@ -2,6 +2,7 @@
 import { cn } from "@/lib/utils";
 import { useMoney } from "@/lib/use-money";
 import { ArrowUpRight } from "lucide-react";
+import { Stagger, StaggerItem } from "@/components/ui/motion";
 import type { ScenarioResult } from "@/lib/simulator";
 
 const COLORS: Record<string, string> = {
@@ -18,15 +19,15 @@ export function ScenarioCards({
 }) {
   const m = useMoney();
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <Stagger className="grid grid-cols-1 md:grid-cols-3 gap-4">
       {scenarios.map((s) => {
         const growth = ((s.tenYear - startTotal) / Math.max(1, startTotal)) * 100;
         const color = COLORS[s.id];
         return (
-          <div
+          <StaggerItem
             key={s.id}
             className={cn(
-              "rounded-2xl border bg-panel/60 p-5 transition-colors",
+              "lift rounded-2xl border bg-panel/60 p-5 transition-colors h-full",
               "border-border hover:border-accent/30",
             )}
           >
@@ -58,9 +59,9 @@ export function ScenarioCards({
                 +{growth.toFixed(0)}%
               </div>
             </div>
-          </div>
+          </StaggerItem>
         );
       })}
-    </div>
+    </Stagger>
   );
 }

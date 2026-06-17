@@ -15,10 +15,10 @@ interface Row {
 export function CompaniesList({ companies }: { companies: Row[] }) {
   const m = useMoney();
   return (
-    <div className="px-8 pb-12 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+    <div className="px-4 sm:px-8 pb-12 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
       {companies.map((c) => (
-        <Link key={c.slug} href={`/companies/${c.slug}`} className="group">
-          <Card className="p-6 hover:border-accent/40 transition-all duration-300">
+        <Link key={c.slug} href={`/companies/${c.slug}`} className="group h-full">
+          <Card className="lift gradient-border p-6 h-full hover:border-accent/40 transition-all duration-300">
             <div className="flex items-start justify-between">
               <div className="flex items-center gap-3">
                 <CompanyMark name={c.name} color={c.logoColor} size={44} />

@@ -52,6 +52,8 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     ...result,
     offerTotal,
+    levelYoeMin: level.yoeMin ?? 0,
+    levelYoeMax: level.yoeMax ?? 20,
     marketSummary: {
       n: stats.n,
       p25: Math.round(stats.p25),

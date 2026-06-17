@@ -6,9 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { TrajectoryChart } from "@/components/simulator/trajectory-chart";
 import { ScenarioCards } from "@/components/simulator/scenario-cards";
+import { AICard, InsightStream } from "@/components/ai/ai-kit";
+import { SaveButton } from "@/components/saved/save-button";
+import { useSaved, useSavedHydrated } from "@/store/saved";
 import { useMoney } from "@/lib/use-money";
 import type { ScenarioResult } from "@/lib/simulator";
-import { ArrowRight, LineChart, Sparkles } from "lucide-react";
+import { ArrowRight, LineChart } from "lucide-react";
 import { useEffect, useState } from "react";
 
 interface Options {
@@ -39,6 +42,22 @@ export default function SimulatorPage() {
     fetch("/api/filter-options").then((r) => r.json()).then(setOptions);
   }, []);
 
+  // Restore a saved simulation from URL params (set by the dashboard workspace).
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("company")) {
+      setForm((f) => ({
+        ...f,
+        company: p.get("company") ?? f.company,
+        role: p.get("role") ?? f.role,
+        level: p.get("level") ?? f.level,
+        location: p.get("location") ?? f.location,
+        yoe: p.get("yoe") ? Number(p.get("yoe")) : f.yoe,
+        currentTotal: p.get("total") ? Number(p.get("total")) : f.currentTotal,
+      }));
+    }
+  }, []);
+
   const run = async () => {
     setLoading(true);
     const res = await fetch("/api/simulate", {
@@ -57,15 +76,33 @@ export default function SimulatorPage() {
 
   const update = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm({ ...form, [k]: v });
 
+  const hydrated = useSavedHydrated();
+  const simId = `${form.company}|${form.level}|${form.location}|${form.yoe}`;
+  const isSaved = useSaved((s) => s.simulations.some((x) => x.id === simId));
+  const addSimulation = useSaved((s) => s.addSimulation);
+  const removeSimulation = useSaved((s) => s.removeSimulation);
+  const saveSimulation = () => {
+    if (isSaved) { removeSimulation(simId); return; }
+    addSimulation({ form, label: `${form.company} ${form.level} · ${form.yoe}y` });
+  };
+
   return (
     <>
       <PageHeader
         eyebrow="Career simulator"
         title="Where will you be in 5 or 10 years?"
         description="Project compensation forward under three career strategies — stay-and-climb, strategic switching, and top-performer pacing — calibrated to real ladder data."
+        actions={
+          <SaveButton
+            saved={hydrated && isSaved}
+            onClick={saveSimulation}
+            idleLabel="Save simulation"
+            savedLabel="Saved"
+          />
+        }
       />
 
-      <div className="px-8 pb-12 grid grid-cols-12 gap-5">
+      <div className="px-4 sm:px-8 pb-12 grid grid-cols-12 gap-5">
         {/* Input panel */}
         <Card className="col-span-12 lg:col-span-4">
           <CardHeader>
@@ -148,32 +185,25 @@ export default function SimulatorPage() {
         )}
 
         {/* AI insight */}
-        {scenarios && (
-          <Card className="col-span-12 border-accent/20 bg-accent/[0.03]">
-            <CardBody className="px-6 py-5 flex items-start gap-3">
-              <div className="w-9 h-9 rounded-lg bg-accent/10 border border-accent/30 flex items-center justify-center shrink-0">
-                <Sparkles className="w-4 h-4 text-accent" />
-              </div>
-              <div className="text-sm text-fg-muted leading-relaxed flex-1">
-                {(() => {
-                  const stay = scenarios.find((s) => s.id === "stay")!;
-                  const switchS = scenarios.find((s) => s.id === "switch")!;
-                  const accel = scenarios.find((s) => s.id === "accelerate")!;
-                  const swGap = ((switchS.tenYear - stay.tenYear) / stay.tenYear) * 100;
-                  const acGap = ((accel.tenYear - stay.tenYear) / stay.tenYear) * 100;
-                  return (
-                    <>
-                      Over 10 years, <span className="text-fg font-medium">Strategic switching</span> leads to{" "}
-                      <span className="text-accent font-medium">{swGap >= 0 ? "+" : ""}{swGap.toFixed(0)}%</span> more total comp than staying,
-                      while the <span className="text-fg font-medium">Top performer</span> path adds{" "}
-                      <span className="text-accent font-medium">{acGap >= 0 ? "+" : ""}{acGap.toFixed(0)}%</span> on top of staying. The biggest gains come from compounding — every promotion lifts the base that subsequent in-band growth applies to.
-                    </>
-                  );
-                })()}
-              </div>
-            </CardBody>
-          </Card>
-        )}
+        {scenarios && (() => {
+          const stay = scenarios.find((s) => s.id === "stay");
+          const switchS = scenarios.find((s) => s.id === "switch");
+          const accel = scenarios.find((s) => s.id === "accelerate");
+          if (!stay || !switchS || !accel) return null;
+          const swGap = ((switchS.tenYear - stay.tenYear) / stay.tenYear) * 100;
+          const acGap = ((accel.tenYear - stay.tenYear) / stay.tenYear) * 100;
+          return (
+            <AICard title="Trajectory analyst" subtitle="What the three paths imply over 10 years" className="col-span-12">
+              <InsightStream
+                insights={[
+                  `Strategic switching ends ${swGap >= 0 ? "+" : ""}${swGap.toFixed(0)}% above staying after 10 years — each external move resets your band to market rather than relying on in-band raises.`,
+                  `The top-performer path adds ${acGap >= 0 ? "+" : ""}${acGap.toFixed(0)}% over staying, driven by faster promotion cadence and larger equity refreshes.`,
+                  `Compounding is the real lever: every promotion lifts the base that subsequent in-band growth applies to, so early acceleration matters more than late.`,
+                ]}
+              />
+            </AICard>
+          );
+        })()}
       </div>
     </>
   );

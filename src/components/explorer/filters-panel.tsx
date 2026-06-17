@@ -2,7 +2,10 @@
 import { Select } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useMoney } from "@/lib/use-money";
 import { X, SlidersHorizontal } from "lucide-react";
+
+const MIN_TOTAL_THRESHOLDS = [150000, 250000, 400000, 600000, 1000000];
 
 export interface ExplorerFilters {
   company: string;
@@ -28,6 +31,7 @@ export function FiltersPanel({
   onChange: (next: ExplorerFilters) => void;
   onReset: () => void;
 }) {
+  const m = useMoney();
   const active = Object.values(filters).filter(Boolean).length;
   const set = <K extends keyof ExplorerFilters>(k: K, v: ExplorerFilters[K]) =>
     onChange({ ...filters, [k]: v });
@@ -71,11 +75,9 @@ export function FiltersPanel({
 
       <Select value={filters.minTotal} onChange={(e) => set("minTotal", e.target.value)} className="w-32">
         <option value="">Any total</option>
-        <option value="150000">$150k+</option>
-        <option value="250000">$250k+</option>
-        <option value="400000">$400k+</option>
-        <option value="600000">$600k+</option>
-        <option value="1000000">$1M+</option>
+        {MIN_TOTAL_THRESHOLDS.map((v) => (
+          <option key={v} value={v}>{m.compact(v)}+</option>
+        ))}
       </Select>
 
       {active > 0 && (

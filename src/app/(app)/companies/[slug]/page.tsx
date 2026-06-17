@@ -2,9 +2,11 @@ import { PageHeader } from "@/components/layout/page-header";
 import { prisma } from "@/lib/prisma";
 import { groupBy, summarize } from "@/lib/percentiles";
 import { computeRadar } from "@/lib/radar";
-import { companyNarrative } from "@/lib/insights";
+import { computeCompanyIntel } from "@/lib/company-intel";
+import type { CompanyInsightInput } from "@/lib/insights";
 import { notFound } from "next/navigation";
 import { CompanyMark } from "@/components/ui/logo";
+import { SaveCompanyButton } from "@/components/company/save-company-button";
 import { CompanyDetailClient } from "./company-client";
 
 export const dynamic = "force-dynamic";
@@ -76,6 +78,20 @@ async function getData(slug: string) {
   const marketTotals = await prisma.salaryEntry.aggregate({ _avg: { totalComp: true } });
   const marketMedian = Math.round(marketTotals._avg.totalComp ?? overall.p50);
 
+  // Cross-company medians (for competitiveness ranking) + market intelligence
+  const allCompanies = await prisma.company.findMany({ select: { salaries: { select: { totalComp: true } } } });
+  const allCompanyMedians = allCompanies
+    .map((c) => Math.round(summarize(c.salaries.map((s) => s.totalComp)).p50))
+    .filter((n) => n > 0);
+  const intel = computeCompanyIntel({
+    companyMedian: Math.round(overall.p50),
+    allCompanyMedians,
+    entriesByYear: Array.from(byYear.entries()).map(([year, e]) => ({ year, count: e.length })),
+    ladderByRank: ladder.map((l) => ({ rank: l.rank, p50: l.p50 })),
+    trend,
+    marketMedian,
+  });
+
   // Radar axes
   const radar = computeRadar({
     companyMedian: overall.p50,
@@ -89,7 +105,9 @@ async function getData(slug: string) {
 
   const equityShare = sums.equity / Math.max(1, sums.base + sums.bonus + sums.equity + sums.signOn);
 
-  const narrative = companyNarrative({
+  // Raw inputs only — the narrative text is generated on the client so it can be
+  // formatted in the user's selected display currency.
+  const narrativeInput: CompanyInsightInput = {
     name: company.name,
     median: Math.round(overall.p50),
     p25: Math.round(overall.p25),
@@ -101,7 +119,7 @@ async function getData(slug: string) {
     ladder: ladder.map((l) => ({ name: l.name, rank: l.rank, p50: l.p50 })),
     marketMedian,
     equityShare,
-  });
+  };
 
   return {
     company: {
@@ -120,7 +138,8 @@ async function getData(slug: string) {
     mix,
     trend,
     radar,
-    narrative,
+    narrativeInput,
+    intel,
   };
 }
 
@@ -146,6 +165,14 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
               {data.company.industry} · HQ {data.company.hqLocation} · est. {data.company.founded} · ~{(data.company.employees! / 1000).toFixed(0)}k employees
             </span>
           </>
+        }
+        actions={
+          <SaveCompanyButton
+            slug={data.company.slug}
+            name={data.company.name}
+            logoColor={data.company.logoColor}
+            p50={data.overall.p50}
+          />
         }
       />
 

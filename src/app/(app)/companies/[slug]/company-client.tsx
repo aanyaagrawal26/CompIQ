@@ -1,4 +1,5 @@
 "use client";
+import { motion } from "framer-motion";
 import { Card, CardBody, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Stat } from "@/components/ui/stat";
 import { Badge } from "@/components/ui/badge";
@@ -7,8 +8,11 @@ import { BreakdownChart } from "@/components/company/breakdown-chart";
 import { TrendChart } from "@/components/company/trend-chart";
 import { LocationHeatmap } from "@/components/company/location-heatmap";
 import { CompensationRadar } from "@/components/company/radar";
+import { AICard, InsightStream, GrowthPredictor } from "@/components/ai/ai-kit";
+import { careerGrowth } from "@/lib/ai-coach";
+import { companyNarrative, type CompanyInsightInput } from "@/lib/insights";
 import { useMoney } from "@/lib/use-money";
-import { Sparkles } from "lucide-react";
+import { TrendingUp } from "lucide-react";
 
 interface Props {
   data: {
@@ -19,18 +23,52 @@ interface Props {
     mix: Array<{ name: string; value: number }>;
     trend: Array<{ year: number; p50: number }>;
     radar: { pay: number; equity: number; velocity: number; upside: number; predictable: number };
-    narrative: string[];
+    narrativeInput: CompanyInsightInput;
+    intel: {
+      competitiveness: { score: number; label: string; detail: string; rank: number; total: number };
+      hiringVelocity: { score: number; label: string; detail: string; deltaPct: number };
+      growth: { score: number; label: string; detail: string };
+      positioning: { score: number; label: string; detail: string; vsMarketPct: number };
+      overall: number;
+    };
   };
+}
+
+const scoreColor = (s: number) =>
+  s >= 75 ? "hsl(158 64% 52%)" : s >= 50 ? "hsl(245 80% 72%)" : s >= 30 ? "hsl(38 92% 56%)" : "hsl(0 72% 60%)";
+
+function IntelTile({ label, score, sub, detail }: { label: string; score: number; sub: string; detail: string }) {
+  const color = scoreColor(score);
+  return (
+    <div className="rounded-xl border border-border bg-elevated/40 p-4 flex flex-col gap-2">
+      <div className="flex items-center justify-between">
+        <span className="t-eyebrow">{label}</span>
+        <span className="num text-lg font-semibold" style={{ color }}>{score}</span>
+      </div>
+      <div className="h-1.5 rounded-full bg-elevated overflow-hidden">
+        <motion.div
+          className="h-full rounded-full"
+          style={{ background: color }}
+          initial={{ width: 0 }}
+          whileInView={{ width: `${score}%` }}
+          viewport={{ once: true }}
+          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+        />
+      </div>
+      <div className="text-sm font-medium text-fg">{sub}</div>
+      <div className="text-xs text-fg-subtle leading-snug">{detail}</div>
+    </div>
+  );
 }
 
 export function CompanyDetailClient({ data }: Props) {
   const m = useMoney();
 
   return (
-    <div className="px-8 pb-12 grid grid-cols-12 gap-5">
+    <div className="px-4 sm:px-8 pb-12 grid grid-cols-12 gap-5">
       {/* Top stat row */}
-      <Card className="col-span-12 px-7 py-6">
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-8">
+      <Card className="col-span-12 px-5 sm:px-7 py-6">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-6 sm:gap-8">
           <Stat label="Submissions" value={data.overall.n.toLocaleString()} />
           <Stat label="P25" value={m.compact(data.overall.p25)} hint="Bottom quartile" />
           <Stat label="Median" value={m.compact(data.overall.p50)} tone="accent" hint="P50 total comp" />
@@ -39,28 +77,40 @@ export function CompanyDetailClient({ data }: Props) {
         </div>
       </Card>
 
-      {/* AI narrative */}
-      <Card className="col-span-12 border-accent/20 bg-accent/[0.03]">
-        <CardBody className="px-6 py-5 flex items-start gap-3.5">
-          <div className="w-9 h-9 rounded-lg bg-accent/10 border border-accent/30 flex items-center justify-center shrink-0">
-            <Sparkles className="w-4 h-4 text-accent" />
+      {/* Market intelligence */}
+      <Card className="col-span-12">
+        <CardHeader>
+          <div>
+            <CardTitle>Market intelligence</CardTitle>
+            <CardDescription>Composite scores benchmarking this company against the tracked market.</CardDescription>
           </div>
-          <div className="flex-1">
-            <div className="t-eyebrow text-accent">AI analyst · structural read</div>
-            <ul className="flex flex-col gap-2 mt-3">
-              {data.narrative.map((line, i) => (
-                <li key={i} className="text-sm text-fg-muted leading-relaxed flex gap-2.5">
-                  <span className="text-accent flex-none mt-1.5">▸</span>
-                  <span>{line}</span>
-                </li>
-              ))}
-            </ul>
+          <div className="flex items-center gap-2">
+            <span className="t-eyebrow">Overall</span>
+            <span className="num text-2xl font-semibold" style={{ color: scoreColor(data.intel.overall) }}>{data.intel.overall}</span>
+          </div>
+        </CardHeader>
+        <CardBody>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+            <IntelTile label="Competitiveness" score={data.intel.competitiveness.score} sub={data.intel.competitiveness.label} detail={data.intel.competitiveness.detail} />
+            <IntelTile label="Hiring velocity" score={data.intel.hiringVelocity.score} sub={data.intel.hiringVelocity.label} detail={data.intel.hiringVelocity.detail} />
+            <IntelTile label="Comp growth" score={data.intel.growth.score} sub={data.intel.growth.label} detail={data.intel.growth.detail} />
+            <IntelTile label="Market positioning" score={data.intel.positioning.score} sub={data.intel.positioning.label} detail={data.intel.positioning.detail} />
           </div>
         </CardBody>
       </Card>
 
+      {/* AI narrative */}
+      <AICard title="AI analyst" subtitle="Structural read of this company's pay" className="col-span-12 lg:col-span-8">
+        <InsightStream insights={companyNarrative(data.narrativeInput, m.currency)} />
+      </AICard>
+
+      {/* Salary growth forecast */}
+      <AICard title="Growth forecast" subtitle="Projected median trajectory" icon={TrendingUp} className="col-span-12 lg:col-span-4">
+        <GrowthPredictor result={careerGrowth(data.overall.p50, 60, m.currency)} format={(n) => m.compact(n)} />
+      </AICard>
+
       {/* Compensation ladder */}
-      <Card className="col-span-12 lg:col-span-8">
+      <Card className="col-span-12 lg:col-span-8 lift">
         <CardHeader>
           <div>
             <CardTitle>Compensation ladder</CardTitle>

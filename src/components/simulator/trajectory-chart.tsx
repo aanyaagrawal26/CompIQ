@@ -3,12 +3,17 @@ import { useMoney } from "@/lib/use-money";
 import {
   CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis, ReferenceDot,
 } from "recharts";
+import { axisProps, gridProps, ChartTooltip, ChartFrame } from "@/components/ui/chart";
 import type { ScenarioResult } from "@/lib/simulator";
 
 const COLORS: Record<string, string> = {
   stay:       "hsl(245 80% 72%)",
   switch:     "hsl(38 92% 56%)",
   accelerate: "hsl(158 64% 52%)",
+};
+
+const LABELS: Record<string, string> = {
+  stay: "Stay", switch: "Switch", accelerate: "Accelerate",
 };
 
 export function TrajectoryChart({ scenarios }: { scenarios: ScenarioResult[] }) {
@@ -26,51 +31,40 @@ export function TrajectoryChart({ scenarios }: { scenarios: ScenarioResult[] }) 
   });
 
   return (
-    <div className="h-80 -mx-2">
+    <ChartFrame height="h-80" className="-mx-2">
       <ResponsiveContainer>
         <LineChart data={data} margin={{ top: 12, right: 16, bottom: 4, left: 8 }}>
-          <CartesianGrid stroke="hsl(var(--border))" strokeDasharray="2 4" vertical={false} />
-          <XAxis
-            dataKey="year"
-            stroke="hsl(var(--fg-subtle))"
-            fontSize={12}
-            axisLine={false}
-            tickLine={false}
-            tickFormatter={(v: number) => (v === 0 ? "Today" : `+${v}y`)}
-          />
-          <YAxis
-            stroke="hsl(var(--fg-subtle))"
-            fontSize={12}
-            axisLine={false}
-            tickLine={false}
-            tickFormatter={(v: number) => m.compact(v)}
-            width={64}
-          />
+          <defs>
+            {scenarios.map((s) => (
+              <linearGradient key={s.id} id={`line-${s.id}`} x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={COLORS[s.id]} stopOpacity={1} />
+                <stop offset="100%" stopColor={COLORS[s.id]} stopOpacity={0.5} />
+              </linearGradient>
+            ))}
+          </defs>
+          <CartesianGrid {...gridProps} strokeDasharray="2 4" />
+          <XAxis {...axisProps} dataKey="year" tickFormatter={(v: number) => (v === 0 ? "Today" : `+${v}y`)} />
+          <YAxis {...axisProps} tickFormatter={(v: number) => m.compact(v)} width={64} />
           <Tooltip
-            contentStyle={{
-              background: "hsl(var(--panel))",
-              border: "1px solid hsl(var(--border))",
-              borderRadius: 12,
-              fontSize: 13,
-              padding: "10px 12px",
-            }}
-            cursor={{ stroke: "hsl(var(--border))", strokeDasharray: "3 3" }}
-            labelFormatter={(v: number) => (v === 0 ? "Today" : `Year +${v}`)}
-            formatter={(value: number, name: string) => {
-              const s = scenarios.find((x) => x.id === name);
-              return [m.compact(value), s?.label ?? name];
-            }}
+            cursor={{ stroke: "hsl(var(--accent))", strokeOpacity: 0.3, strokeDasharray: "3 3" }}
+            content={
+              <ChartTooltip
+                format={(v) => m.compact(Number(v))}
+                labelFormat={(l) => (Number(l) === 0 ? "Today" : `Year +${l}`)}
+              />
+            }
           />
           {scenarios.map((s) => (
             <Line
               key={s.id}
               type="monotone"
               dataKey={s.id}
-              stroke={COLORS[s.id]}
+              name={LABELS[s.id] ?? s.label ?? s.id}
+              stroke={`url(#line-${s.id})`}
               strokeWidth={2.5}
               dot={false}
-              activeDot={{ r: 5, strokeWidth: 0 }}
-              animationDuration={900}
+              activeDot={{ r: 5, strokeWidth: 2, stroke: "hsl(var(--canvas))" }}
+              animationDuration={1000}
             />
           ))}
 
@@ -92,6 +86,6 @@ export function TrajectoryChart({ scenarios }: { scenarios: ScenarioResult[] }) 
           )}
         </LineChart>
       </ResponsiveContainer>
-    </div>
+    </ChartFrame>
   );
 }

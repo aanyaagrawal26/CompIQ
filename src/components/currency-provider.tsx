@@ -1,5 +1,5 @@
 "use client";
-import { CURRENCIES, detectCurrencyFromLocale, type CurrencyCode } from "@/lib/currency";
+import { CURRENCIES, detectCurrency, type CurrencyCode } from "@/lib/currency";
 import { createContext, useContext, useEffect, useState } from "react";
 
 interface Ctx {
@@ -20,8 +20,9 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     const stored = typeof window !== "undefined" ? window.localStorage.getItem(STORAGE_KEY) : null;
     if (stored && stored in CURRENCIES) {
       setCurrencyState(stored as CurrencyCode);
-    } else if (typeof navigator !== "undefined") {
-      setCurrencyState(detectCurrencyFromLocale(navigator.language));
+    } else {
+      // No saved preference → auto-detect from location (time zone) + locale.
+      setCurrencyState(detectCurrency());
     }
     setHydrated(true);
   }, []);

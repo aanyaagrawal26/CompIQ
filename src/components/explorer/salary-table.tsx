@@ -3,7 +3,7 @@ import { CompanyMark } from "@/components/ui/logo";
 import { Badge } from "@/components/ui/badge";
 import { useMoney } from "@/lib/use-money";
 import { cn } from "@/lib/utils";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDown, ArrowUp, SearchX } from "lucide-react";
 
 export interface SalaryRow {
   id: string;
@@ -76,7 +76,17 @@ export function SalaryTable({ rows, sort, order, onSort, loading }: Props) {
             ))}
 
             {!loading && rows.length === 0 && (
-              <tr><td colSpan={headers.length} className="text-center py-14 text-fg-subtle">No entries match these filters.</td></tr>
+              <tr>
+                <td colSpan={headers.length} className="py-16">
+                  <div className="flex flex-col items-center gap-3 text-center">
+                    <div className="w-14 h-14 rounded-2xl bg-elevated border border-border flex items-center justify-center">
+                      <SearchX className="w-6 h-6 text-fg-subtle" />
+                    </div>
+                    <div className="text-fg font-medium">No entries match these filters</div>
+                    <div className="text-sm text-fg-subtle max-w-xs">Try widening your criteria — clear a filter or lower the minimum total compensation.</div>
+                  </div>
+                </td>
+              </tr>
             )}
 
             {!loading && rows.map((r) => (

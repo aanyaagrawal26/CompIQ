@@ -28,6 +28,16 @@ export default function ExplorerPage() {
       .catch(() => setOptions(null));
   }, []);
 
+  // Honor deep-link filters from global search (?company= / ?role= / ?location= / ?level=).
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    const keys: (keyof ExplorerFilters)[] = ["company", "role", "level", "location", "minYoe", "minTotal"];
+    const next: Partial<ExplorerFilters> = {};
+    let any = false;
+    for (const k of keys) { const v = p.get(k); if (v) { next[k] = v; any = true; } }
+    if (any) setFilters((f) => ({ ...f, ...next }));
+  }, []);
+
   // Fetch when filters/sort change → reset page
   const queryString = useMemo(() => {
     const params = new URLSearchParams();
@@ -93,22 +103,24 @@ export default function ExplorerPage() {
         }
       />
 
-      <div className="px-8 pb-12 flex flex-col gap-5">
-        <Card className="px-5 py-4">
-          <FiltersPanel
-            filters={filters}
-            options={options}
-            onChange={setFilters}
-            onReset={() => setFilters(EMPTY)}
-          />
-        </Card>
+      <div className="px-4 sm:px-8 pb-12 flex flex-col gap-5">
+        <div className="sticky top-16 z-10 -mx-4 sm:-mx-8 px-4 sm:px-8 py-3 bg-canvas/70 backdrop-blur-md flex flex-col gap-3">
+          <Card className="px-5 py-4">
+            <FiltersPanel
+              filters={filters}
+              options={options}
+              onChange={setFilters}
+              onReset={() => setFilters(EMPTY)}
+            />
+          </Card>
 
-        <div className="flex items-center justify-between text-sm text-fg-subtle">
-          <span>
-            Showing <span className="text-fg num">{rows.length.toLocaleString()}</span> of{" "}
-            <span className="text-fg num">{total.toLocaleString()}</span> entries
-          </span>
-          <span>Sorted by {sort} · {order}</span>
+          <div className="flex items-center justify-between text-sm text-fg-subtle">
+            <span>
+              Showing <span className="text-fg num">{rows.length.toLocaleString()}</span> of{" "}
+              <span className="text-fg num">{total.toLocaleString()}</span> entries
+            </span>
+            <span className="hidden sm:block">Sorted by {sort} · {order}</span>
+          </div>
         </div>
 
         <SalaryTable rows={rows} sort={sort} order={order} onSort={onSort} loading={loading && page === 1} />

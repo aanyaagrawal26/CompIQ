@@ -5,6 +5,7 @@ import { summarize } from "@/lib/percentiles";
 import { ArrowRight, GitCompare, Layers, LineChart, Sparkles, TableProperties, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { DashboardClient } from "./dashboard-client";
+import { SavedWorkspace } from "@/components/dashboard/saved-workspace";
 
 export const dynamic = "force-dynamic";
 
@@ -55,8 +56,10 @@ export default async function DashboardPage() {
         description="Market percentiles, top movers, and an AI summary of what stands out today."
       />
 
-      <div className="px-8 pb-12 grid grid-cols-12 gap-5">
+      <div className="px-4 sm:px-8 pb-12 grid grid-cols-12 gap-5">
         <DashboardClient data={data} />
+
+        <SavedWorkspace />
 
         <FeatureTile href="/explorer" icon={TableProperties} title="Explorer" description="Filter ~4.3k entries by company, role, level, location." accent />
         <FeatureTile href="/companies" icon={Sparkles} title="Companies" description="Per-company intelligence — ladder, percentiles, trends." />
@@ -80,7 +83,7 @@ function FeatureTile({
 }) {
   return (
     <Link href={href} className="col-span-12 sm:col-span-6 lg:col-span-4 group">
-      <Card className="p-5 h-full hover:border-accent/40 transition-all duration-300">
+      <Card className="lift gradient-border p-5 h-full hover:border-accent/40 transition-all duration-300">
         <div className="flex items-center justify-between">
           <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${accent ? "bg-accent/10 border border-accent/30" : "bg-elevated border border-border"}`}>
             <Icon className={`w-5 h-5 ${accent ? "text-accent" : "text-fg-muted"}`} />

@@ -14,7 +14,7 @@ export function PageHeader({
   className?: string;
 }) {
   return (
-    <div className={cn("flex flex-col md:flex-row md:items-start md:justify-between gap-6 px-8 py-8", className)}>
+    <div className={cn("flex flex-col md:flex-row md:items-start md:justify-between gap-6 px-4 sm:px-8 py-6 sm:py-8", className)}>
       <div className="flex flex-col gap-2 max-w-3xl">
         {eyebrow && <div className="t-eyebrow text-accent">{eyebrow}</div>}
         <h1 className="t-h1">{title}</h1>

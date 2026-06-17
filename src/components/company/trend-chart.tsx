@@ -1,31 +1,30 @@
 "use client";
 import { useMoney } from "@/lib/use-money";
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { axisProps, gridProps, CHART_COLORS, ChartTooltip, chartGradient, ChartFrame } from "@/components/ui/chart";
 
 export function TrendChart({ data }: { data: { year: number; p50: number }[] }) {
   const m = useMoney();
   return (
-    <div className="h-56 -mx-2">
+    <ChartFrame height="h-56" className="-mx-2">
       <ResponsiveContainer>
         <AreaChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
-          <defs>
-            <linearGradient id="trend" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="hsl(158 64% 52%)" stopOpacity={0.5} />
-              <stop offset="100%" stopColor="hsl(158 64% 52%)" stopOpacity={0} />
-            </linearGradient>
-          </defs>
-          <XAxis dataKey="year" stroke="hsl(var(--fg-subtle))" fontSize={12} axisLine={false} tickLine={false} />
-          <YAxis
-            stroke="hsl(var(--fg-subtle))" fontSize={12} axisLine={false} tickLine={false}
-            tickFormatter={(v: number) => m.compact(v)} width={60}
-          />
+          <defs>{chartGradient("trend", CHART_COLORS.accent, 0.45)}</defs>
+          <CartesianGrid {...gridProps} />
+          <XAxis dataKey="year" {...axisProps} />
+          <YAxis {...axisProps} tickFormatter={(v: number) => m.compact(v)} width={60} />
           <Tooltip
-            contentStyle={{ background: "hsl(var(--panel))", border: "1px solid hsl(var(--border))", borderRadius: 10, fontSize: 13 }}
-            formatter={(v: number) => [m.compact(v), "Median TC"]}
+            cursor={{ stroke: "hsl(var(--accent))", strokeOpacity: 0.3, strokeWidth: 1 }}
+            content={<ChartTooltip format={(v) => m.compact(Number(v))} labelFormat={(l) => `Year ${l}`} />}
           />
-          <Area type="monotone" dataKey="p50" stroke="hsl(158 64% 52%)" strokeWidth={2.5} fill="url(#trend)" />
+          <Area
+            type="monotone" dataKey="p50" name="Median TC"
+            stroke={CHART_COLORS.accent} strokeWidth={2.5} fill="url(#trend)"
+            dot={{ r: 0 }} activeDot={{ r: 4, strokeWidth: 2, stroke: "hsl(var(--canvas))" }}
+            animationDuration={900} animationEasing="ease-out"
+          />
         </AreaChart>
       </ResponsiveContainer>
-    </div>
+    </ChartFrame>
   );
 }

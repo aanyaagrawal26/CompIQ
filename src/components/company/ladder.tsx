@@ -1,4 +1,5 @@
 "use client";
+import { motion } from "framer-motion";
 import { useMoney } from "@/lib/use-money";
 
 export interface LadderLevel {
@@ -21,8 +22,8 @@ export function Ladder({ levels }: { levels: LadderLevel[] }) {
 
   return (
     <div className="flex flex-col gap-3">
-      {levels.map((lvl) => (
-        <div key={lvl.levelId} className="grid grid-cols-[90px_1fr_120px] items-center gap-5">
+      {levels.map((lvl, i) => (
+        <div key={lvl.levelId} className="grid grid-cols-[72px_1fr_96px] sm:grid-cols-[90px_1fr_120px] items-center gap-3 sm:gap-5">
           <div>
             <div className="text-sm font-semibold">{lvl.name}</div>
             <div className="text-xs text-fg-subtle mt-0.5">
@@ -32,16 +33,25 @@ export function Ladder({ levels }: { levels: LadderLevel[] }) {
 
           <div className="relative h-10 rounded-lg bg-elevated/60 border border-border overflow-hidden">
             {/* Percentile range p25 → p90 */}
-            <div
+            <motion.div
               className="absolute top-0 bottom-0 bg-accent/15 border-l border-r border-accent/30"
+              initial={{ opacity: 0, scaleX: 0.6 }}
+              whileInView={{ opacity: 1, scaleX: 1 }}
+              viewport={{ once: true, margin: "-40px" }}
+              transition={{ duration: 0.7, delay: i * 0.06, ease: [0.16, 1, 0.3, 1] }}
               style={{
+                transformOrigin: "left",
                 left: `${(lvl.p25 / max) * 100}%`,
                 width: `${((lvl.p90 - lvl.p25) / max) * 100}%`,
               }}
             />
             {/* Median tick */}
-            <div
+            <motion.div
               className="absolute top-0 bottom-0 w-0.5 bg-accent shadow-[0_0_12px_hsl(var(--accent))]"
+              initial={{ opacity: 0 }}
+              whileInView={{ opacity: 1 }}
+              viewport={{ once: true }}
+              transition={{ delay: 0.3 + i * 0.06 }}
               style={{ left: `calc(${(lvl.p50 / max) * 100}% - 1px)` }}
             />
             <div

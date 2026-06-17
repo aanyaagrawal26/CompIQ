@@ -60,8 +60,8 @@ export default function LevelsPage() {
         description="Map any level to its equivalents across other companies — calibrated by canonical industry rank, years of experience, and compensation bands."
       />
 
-      <div className="px-8 pb-12 flex flex-col gap-6">
-        <Card className="px-6 py-5">
+      <div className="px-4 sm:px-8 pb-12 flex flex-col gap-6">
+        <Card className="sticky top-16 z-10 px-6 py-5">
           <div className="relative max-w-lg">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-fg-subtle" />
             <Input

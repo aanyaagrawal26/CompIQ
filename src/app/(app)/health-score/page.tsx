@@ -6,9 +6,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScoreRing } from "@/components/health/score-ring";
 import { FactorBreakdown, type Factor } from "@/components/health/factor-breakdown";
+import { AICard, NegotiationCoach, ReadinessGauge, GrowthPredictor } from "@/components/ai/ai-kit";
+import { negotiationPlaybook, promotionReadiness, careerGrowth, type CoachInput } from "@/lib/ai-coach";
 import { useMoney } from "@/lib/use-money";
-import { Sparkles, ArrowRight } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Sparkles, ArrowRight, MessageSquareQuote, TrendingUp, Target } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
 interface Options {
   companies: { slug: string; name: string }[];
@@ -23,6 +25,8 @@ interface ScoreResult {
   headline: string;
   percentile: number;
   offerTotal: number;
+  levelYoeMin: number;
+  levelYoeMax: number;
   marketSummary: { n: number; p25: number; p50: number; p75: number; p90: number };
   suggestedTarget: { low: number; high: number };
 }
@@ -54,6 +58,26 @@ export default function HealthScorePage() {
 
   const update = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm({ ...form, [k]: v });
 
+  const coach = useMemo<CoachInput | null>(() => {
+    if (!result) return null;
+    return {
+      offerTotal: result.offerTotal,
+      base: form.base,
+      bonus: form.bonus,
+      equity: form.equity,
+      yoe: form.yoe,
+      levelYoeMin: result.levelYoeMin,
+      levelYoeMax: result.levelYoeMax,
+      marketP50: result.marketSummary.p50,
+      marketP75: result.marketSummary.p75,
+      marketP90: result.marketSummary.p90,
+      percentile: result.percentile,
+      score: result.score,
+      targetLow: result.suggestedTarget.low,
+      targetHigh: result.suggestedTarget.high,
+    };
+  }, [result, form]);
+
   return (
     <>
       <PageHeader
@@ -62,7 +86,7 @@ export default function HealthScorePage() {
         description="A proprietary 0-100 score that combines market position, level alignment, location calibration, and compensation mix — with a negotiation target range."
       />
 
-      <div className="px-8 pb-12 grid grid-cols-12 gap-5">
+      <div className="px-4 sm:px-8 pb-12 grid grid-cols-12 gap-5">
         {/* Input form */}
         <Card className="col-span-12 lg:col-span-4">
           <CardHeader>
@@ -124,6 +148,14 @@ export default function HealthScorePage() {
           </CardBody>
         </Card>
 
+        {/* Loading skeleton (first run) */}
+        {!result && loading && (
+          <>
+            <Card className="col-span-12 lg:col-span-4 h-64 skeleton" />
+            <Card className="col-span-12 lg:col-span-4 h-64 skeleton" />
+          </>
+        )}
+
         {/* Score result */}
         {result && (
           <>
@@ -171,6 +203,29 @@ export default function HealthScorePage() {
                 </div>
               </div>
             </Card>
+
+            {/* ── AI coaching suite ─────────────────────────────────────── */}
+            {coach && (
+              <>
+                <AICard
+                  title="Negotiation coach"
+                  subtitle="Talking points tuned to your gap analysis"
+                  icon={MessageSquareQuote}
+                  className="col-span-12 lg:col-span-7"
+                >
+                  <NegotiationCoach tips={negotiationPlaybook(coach, m.currency)} />
+                </AICard>
+
+                <div className="col-span-12 lg:col-span-5 flex flex-col gap-5">
+                  <AICard title="Promotion readiness" subtitle="Likelihood you're ready for the next level" icon={Target}>
+                    <ReadinessGauge result={promotionReadiness(coach)} />
+                  </AICard>
+                  <AICard title="Career growth predictor" subtitle="Projected trajectory from this offer" icon={TrendingUp}>
+                    <GrowthPredictor result={careerGrowth(coach.offerTotal, coach.percentile, m.currency)} format={(n) => m.compact(n)} />
+                  </AICard>
+                </div>
+              </>
+            )}
           </>
         )}
       </div>

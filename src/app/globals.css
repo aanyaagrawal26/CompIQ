@@ -131,3 +131,156 @@ body {
     radial-gradient(circle 800px at 50% -20%, hsl(var(--accent) / 0.10), transparent 50%),
     radial-gradient(circle 600px at 80% 40%, hsl(var(--secondary) / 0.06), transparent 50%);
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PREMIUM LAYER — aurora, mesh, noise, elevation, motion utilities.
+   Strictly additive; nothing above is modified. Use these for any new polish.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/* ── Film-grain noise overlay ─────────────────────────────────────────────
+   Adds subtle texture so flat dark panels don't look plasticky. Apply to a
+   positioned container; the grain sits behind content at very low opacity. */
+.noise { position: relative; }
+.noise::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.4;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+
+/* ── Aurora — slowly drifting color fields for hero / CTA backdrops ──────── */
+.aurora { position: relative; isolation: isolate; overflow: hidden; }
+.aurora::before,
+.aurora::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: 0.55;
+  will-change: transform;
+}
+.aurora::before {
+  width: 46rem; height: 46rem;
+  top: -20rem; left: -8rem;
+  background: radial-gradient(circle at 30% 30%, hsl(var(--accent) / 0.5), transparent 65%);
+  animation: aurora-a 22s ease-in-out infinite alternate;
+}
+.aurora::after {
+  width: 40rem; height: 40rem;
+  top: -14rem; right: -10rem; left: auto;
+  background: radial-gradient(circle at 70% 30%, hsl(var(--secondary) / 0.45), transparent 65%);
+  animation: aurora-b 26s ease-in-out infinite alternate;
+}
+@keyframes aurora-a {
+  0%   { transform: translate3d(0,0,0) scale(1); }
+  50%  { transform: translate3d(6rem,4rem,0) scale(1.15); }
+  100% { transform: translate3d(-3rem,7rem,0) scale(1.05); }
+}
+@keyframes aurora-b {
+  0%   { transform: translate3d(0,0,0) scale(1.05); }
+  50%  { transform: translate3d(-7rem,5rem,0) scale(1); }
+  100% { transform: translate3d(4rem,9rem,0) scale(1.18); }
+}
+
+/* ── Mesh gradient — multi-stop radial wash for panels / CTA blocks ─────── */
+.mesh {
+  background-color: hsl(var(--panel));
+  background-image:
+    radial-gradient(at 12% 18%, hsl(var(--accent) / 0.18) 0px, transparent 50%),
+    radial-gradient(at 88% 12%, hsl(var(--secondary) / 0.16) 0px, transparent 50%),
+    radial-gradient(at 70% 88%, hsl(var(--accent) / 0.10) 0px, transparent 45%),
+    radial-gradient(at 25% 85%, hsl(var(--secondary) / 0.08) 0px, transparent 45%);
+}
+
+/* ── Elevation scale — layered depth for cards & popovers ─────────────────── */
+.elev-1 { box-shadow: 0 1px 0 0 hsl(var(--hairline)) inset, 0 1px 2px hsl(0 0% 0% / 0.3); }
+.elev-2 {
+  box-shadow:
+    0 1px 0 0 hsl(var(--hairline)) inset,
+    0 4px 12px -4px hsl(0 0% 0% / 0.4),
+    0 12px 32px -12px hsl(0 0% 0% / 0.45);
+}
+.elev-3 {
+  box-shadow:
+    0 1px 0 0 hsl(var(--hairline) / 0.8) inset,
+    0 8px 24px -8px hsl(0 0% 0% / 0.5),
+    0 24px 64px -16px hsl(0 0% 0% / 0.6);
+}
+
+/* ── Glass, stronger variant for floating panels ──────────────────────────── */
+.glass-strong {
+  background: hsl(var(--panel) / 0.72);
+  backdrop-filter: saturate(160%) blur(18px);
+  -webkit-backdrop-filter: saturate(160%) blur(18px);
+  border: 1px solid hsl(var(--hairline) / 0.9);
+}
+
+/* ── Animated conic gradient border (premium card framing) ─────────────────── */
+.gradient-border {
+  position: relative;
+  border-radius: inherit;
+}
+.gradient-border::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(from var(--angle, 0deg),
+    hsl(var(--accent) / 0.6), hsl(var(--secondary) / 0.6),
+    hsl(var(--accent) / 0) 40%, hsl(var(--secondary) / 0) 60%,
+    hsl(var(--accent) / 0.6));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  animation: spin-border 6s linear infinite;
+}
+.gradient-border:hover::before { opacity: 1; }
+@property --angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes spin-border { to { --angle: 360deg; } }
+
+/* ── Hover lift / micro-interactions ──────────────────────────────────────── */
+.lift { transition: transform 0.3s cubic-bezier(0.16,1,0.3,1), box-shadow 0.3s ease, border-color 0.3s ease; }
+.lift:hover { transform: translateY(-3px); }
+
+/* ── Animated gradient text ───────────────────────────────────────────────── */
+.text-gradient {
+  background: linear-gradient(110deg, hsl(var(--accent)), hsl(var(--secondary)), hsl(var(--accent)));
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: text-shine 6s linear infinite;
+}
+@keyframes text-shine { to { background-position: 200% center; } }
+
+/* ── Soft pulsing glow (live indicators, AI badges) ───────────────────────── */
+@keyframes glow-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 hsl(var(--accent) / 0.5); }
+  50%      { opacity: 0.85; box-shadow: 0 0 0 6px hsl(var(--accent) / 0); }
+}
+.glow-pulse { animation: glow-pulse 2.4s ease-in-out infinite; }
+
+/* ── Logo marquee ─────────────────────────────────────────────────────────── */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee-track { animation: marquee 38s linear infinite; }
+.marquee-mask {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+/* ── Respect reduced-motion across the premium layer ──────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .aurora::before, .aurora::after,
+  .text-gradient, .glow-pulse, .marquee-track,
+  .gradient-border::before, .float-in {
+    animation: none !important;
+  }
+}
